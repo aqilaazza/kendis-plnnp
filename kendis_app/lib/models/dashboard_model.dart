@@ -60,7 +60,8 @@ class DashboardModel {
           
       jumlahLaporanBulanIni: int.tryParse('${json['jumlah_laporan'] ?? json['jumlah_nota'] ?? json['total_nota']}'),
       totalKmBulanIni: (json['total_km'] as num?)?.toDouble(),
-      totalRupiahBulanIni: (json['total_rupiah'] ?? json['total_biaya'] as num?)?.toDouble(),
+      totalRupiahBulanIni:
+          ((json['total_rupiah'] ?? json['total_biaya']) as num?)?.toDouble(),
       perluLaporan: int.tryParse('${json['perlu_laporan'] ?? json['tugas_perlu_laporan']}'),
       notifikasiUnread: int.tryParse('${json['notifikasi_belum_dibaca'] ?? json['unread_notifications']}'),
       
