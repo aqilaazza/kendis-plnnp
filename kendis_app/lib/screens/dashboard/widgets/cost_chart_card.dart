@@ -90,7 +90,11 @@ class _Chart extends StatelessWidget {
               gridData: FlGridData(
                 show: true,
                 drawVerticalLine: false,
-                horizontalInterval: 500000,
+                // Jangan pakai interval tetap (mis. 500000). Kalau nilai
+                // biaya besar, fl_chart akan menggambar jutaan garis grid
+                // dan membuat app freeze/OOM di HP low-end seperti
+                // Android 8.1. Biarkan fl_chart menghitung interval yang
+                // efisien berdasarkan tinggi chart.
                 getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
               ),
               borderData: FlBorderData(show: false),

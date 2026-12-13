@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'core/app_theme.dart';
 import 'core/navigation_service.dart';
@@ -9,7 +10,14 @@ import 'notifikasi/fcm_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initFCM();
+  try {
+    await initializeDateFormatting('id_ID', null);
+  } catch (_) {}
+  try {
+    await initFCM();
+  } catch (e) {
+    debugPrint('FCM init gagal: $e');
+  }
   runApp(const KendisDriverApp());
 }
 

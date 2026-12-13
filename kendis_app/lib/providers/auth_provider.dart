@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../notifikasi/fcm_service.dart';
 
 enum AuthStatus { unknown, loggedIn, loggedOut }
 
@@ -35,6 +38,8 @@ class AuthProvider extends ChangeNotifier {
     try {
       await loadProfile();
       status = AuthStatus.loggedIn;
+      unawaited(registerTokenToBackend());
+      WidgetsBinding.instance.addPostFrameCallback((_) => handlePendingTap());
     } catch (_) {
       // Token expired / server error saat startup → anggap logged out
       currentUser = null;
@@ -61,6 +66,8 @@ class AuthProvider extends ChangeNotifier {
 
       currentUser = user;
       status = AuthStatus.loggedIn;
+      unawaited(registerTokenToBackend());
+      WidgetsBinding.instance.addPostFrameCallback((_) => handlePendingTap());
       isLoading = false;
 
       notifyListeners();
@@ -159,6 +166,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await unregisterTokenFromBackend();
     await AuthService.logout();
 
     currentUser = null;
