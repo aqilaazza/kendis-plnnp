@@ -108,8 +108,8 @@ class PenugasanModel {
   /// Jarak tempuh (km), null jika laporan belum diisi
   int? get jarakKm => (odoStart != null && odoStop != null && odoStop! >= odoStart!) ? odoStop! - odoStart! : null;
 
-  /// true jika laporan driver untuk penugasan ini sudah pernah dikirim
-  bool get sudahLapor => totalPelaporan != null;
+  /// Laporan dianggap selesai hanya jika odometer akhir valid, sama seperti API.
+  bool get sudahLapor => odoStop != null && odoStop! > 0;
 
   /// Harga per liter dihitung balik dari total rupiah_bbm / liter_bbm,
   /// karena backend cuma nyimpen totalnya (bukan harga satuan terpisah).
@@ -128,6 +128,10 @@ class PenugasanModel {
         return 'Selesai';
       case 'rated':
         return 'Selesai (Dinilai)';
+      case 'rejected_atasan':
+        return 'Ditolak Atasan';
+      case 'rejected_pool':
+        return 'Ditolak Pool';
       case 'cancelled':
         return 'Dibatalkan';
       default:
@@ -136,12 +140,18 @@ class PenugasanModel {
   }
 
   // === Getter URL foto lengkap ===
-  String? get fotoBbmFullUrl =>
-      (fotoBbmUrl != null && fotoBbmUrl!.isNotEmpty) ? '${AppConfig.baseUrl}/uploads/$fotoBbmUrl' : null;
+  // Foto disajikan lewat endpoint proxy di kendis_api (penugasan/file.php),
+  // bukan path fisik langsung. Ini penting karena file bukti disimpan di
+  // folder website (kendis/uploads/<folder>/), bukan di dalam kendis_api.
+  String? _fotoUrl(String? file, String folder) {
+    if (file == null || file.isEmpty) return null;
+    final path = Uri.encodeComponent('$folder/$file');
+    return '${AppConfig.baseUrl}/penugasan/file.php?path=$path';
+  }
 
-  String? get fotoTolFullUrl =>
-      (fotoTolUrl != null && fotoTolUrl!.isNotEmpty) ? '${AppConfig.baseUrl}/uploads/$fotoTolUrl' : null;
+  String? get fotoBbmFullUrl => _fotoUrl(fotoBbmUrl, 'bbm');
 
-  String? get fotoParkirFullUrl =>
-      (fotoParkirUrl != null && fotoParkirUrl!.isNotEmpty) ? '${AppConfig.baseUrl}/uploads/$fotoParkirUrl' : null;
+  String? get fotoTolFullUrl => _fotoUrl(fotoTolUrl, 'tol');
+
+  String? get fotoParkirFullUrl => _fotoUrl(fotoParkirUrl, 'parkir');
 }

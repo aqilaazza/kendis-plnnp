@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
+import '../services/server_discovery.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -16,26 +17,32 @@ class ApiException implements Exception {
 const _kRequestTimeout = Duration(seconds: 60);
 
 class ApiClient {
+  static Future<String>? _resolving;
+  static bool _sessionValidated = false;
+
   static Future<Map<String, dynamic>> get(String endpoint) async {
     final token = await _getToken();
-    return _request(
-      (url) => http.get(
-        Uri.parse('$url$endpoint'),
-        headers: _headers(token),
-      ),
-    );
+    return _requestWithRediscovery((url) async {
+      final res = await http
+          .get(Uri.parse('$url$endpoint'), headers: _headers(token))
+          .timeout(_kRequestTimeout);
+      return res;
+    });
   }
 
   static Future<Map<String, dynamic>> post(
       String endpoint, Map<String, dynamic> body) async {
     final token = await _getToken();
-    return _request(
-      (url) => http.post(
-        Uri.parse('$url$endpoint'),
-        headers: _headers(token),
-        body: jsonEncode(body),
-      ),
-    );
+    return _requestWithRediscovery((url) async {
+      final res = await http
+          .post(
+            Uri.parse('$url$endpoint'),
+            headers: _headers(token),
+            body: jsonEncode(body),
+          )
+          .timeout(_kRequestTimeout);
+      return res;
+    });
   }
 
   static Future<Map<String, dynamic>> postMultipart(
@@ -44,33 +51,21 @@ class ApiClient {
     Map<String, ({Uint8List bytes, String name})> files,
   ) async {
     final token = await _getToken();
-    final uri = Uri.parse('${AppConfig.baseUrl}$endpoint');
-    final request = http.MultipartRequest('POST', uri);
-    if (token != null) {
-      request.headers['Authorization'] = 'Bearer $token';
-    }
-    request.headers['ngrok-skip-browser-warning'] = 'true';
-
-    request.fields.addAll(fields);
-
-    for (final entry in files.entries) {
-      final file = entry.value;
-      request.files.add(
-        http.MultipartFile.fromBytes(entry.key, file.bytes, filename: file.name),
-      );
-    }
-
-    try {
+    return _requestWithRediscovery((url) async {
+      final request = http.MultipartRequest('POST', Uri.parse('$url$endpoint'));
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+      request.fields.addAll(fields);
+      for (final entry in files.entries) {
+        final file = entry.value;
+        request.files.add(
+          http.MultipartFile.fromBytes(entry.key, file.bytes, filename: file.name),
+        );
+      }
       final streamedRes = await request.send().timeout(_kRequestTimeout);
-      final res = await http.Response.fromStream(streamedRes);
-      return _handleResponse(res);
-    } on TimeoutException {
-      throw ApiException('Waktu habis — server terlalu lambat merespons');
-    } on http.ClientException catch (e) {
-      throw ApiException('Gagal menghubungi server (${e.message})');
-    } catch (e) {
-      throw ApiException('Gagal mengirim laporan: $e');
-    }
+      return http.Response.fromStream(streamedRes);
+    });
   }
 
   static Future<String?> _getToken() async {
@@ -80,29 +75,72 @@ class ApiClient {
 
   static Map<String, String> _headers(String? token) => {
         'Content-Type': 'application/json',
-        'ngrok-skip-browser-warning': 'true',
         if (token != null) 'Authorization': 'Bearer $token',
       };
 
-  /// Coba request ke URL default. Gagal koneksi → fallback ke kandidat lain.
-  static Future<Map<String, dynamic>> _request(
-    Future<http.Response> Function(String url) requestFn,
-  ) async {
-    List<String> errors = [];
+  static Future<String> _ensureBaseUrl({bool force = false}) {
+    final inFlight = _resolving;
+    if (inFlight != null) return inFlight;
+    final future = _ensureBaseUrlInner(force: force);
+    _resolving = future;
+    return future.whenComplete(() {
+      if (identical(_resolving, future)) _resolving = null;
+    });
+  }
 
-    for (final url in AppConfig.candidateUrls) {
-      try {
-        final res = await requestFn(url);
-        return _handleResponse(res);
-      } on http.ClientException catch (e) {
-        errors.add(e.message);
-      } catch (e) {
-        if (e is ApiException) rethrow;
-        errors.add(e.toString());
-      }
+  static Future<String> _ensureBaseUrlInner({bool force = false}) async {
+    if (AppConfig.isOverridden || AppConfig.isWeb) {
+      return AppConfig.baseUrl;
     }
 
-    throw ApiException(errors.first);
+    final cached = AppConfig.baseUrl;
+    if (!force && cached.isNotEmpty) {
+      if (_sessionValidated) return cached;
+      final ok = await ServerDiscovery.healthCheck(cached);
+      if (ok) {
+        _sessionValidated = true;
+        return cached;
+      }
+      await AppConfig.clearCache();
+      _sessionValidated = false;
+    }
+
+    final discovered = await ServerDiscovery.discover();
+    if (discovered != null && discovered.isNotEmpty) {
+      await AppConfig.cacheUrl(discovered);
+      _sessionValidated = true;
+      return discovered;
+    }
+
+    _sessionValidated = false;
+    throw ApiException('Tidak dapat menemukan server di jaringan Wi-Fi ini');
+  }
+
+  static Future<Map<String, dynamic>> _requestWithRediscovery(
+    Future<http.Response> Function(String url) requestFn,
+  ) async {
+    final baseUrl = await _ensureBaseUrl();
+    try {
+      final res = await requestFn(baseUrl);
+      return _handleResponse(res);
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      if (AppConfig.isOverridden || AppConfig.isWeb) {
+        throw ApiException('Tidak dapat terhubung ke server');
+      }
+      await AppConfig.clearCache();
+      _sessionValidated = false;
+      final rediscovered = await _ensureBaseUrl(force: true);
+      try {
+        final res = await requestFn(rediscovered);
+        return _handleResponse(res);
+      } on ApiException {
+        rethrow;
+      } catch (e) {
+        throw ApiException('Tidak dapat terhubung ke server: $e');
+      }
+    }
   }
 
   static Map<String, dynamic> _handleResponse(http.Response res) {
@@ -116,7 +154,9 @@ class ApiClient {
       );
     }
 
-    if (res.statusCode >= 200 && res.statusCode < 300 && body['status'] == true) {
+    if (res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        body['status'] == true) {
       return body;
     }
     throw ApiException(body['message'] ?? 'Terjadi kesalahan', res.statusCode);

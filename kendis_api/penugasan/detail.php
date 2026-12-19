@@ -20,7 +20,7 @@ if (!$id) {
 // - tanggal_mulai              -> notifikasi 'Perjalanan Dimulai' (di-insert oleh mulai.php)
 // - tanggal_selesai            -> laporan_driver.created_at
 $stmt = $pdo->prepare(
-    "SELECT p.*, r.kode_request, r.lokasi_tujuan, r.tempat_tujuan, r.tanggal_berangkat AS req_tgl_berangkat,
+    "SELECT p.*, r.kode_request, r.titik_jemput, r.lokasi_tujuan, r.tempat_tujuan, r.tanggal_berangkat AS req_tgl_berangkat,
             r.jam_berangkat, r.tanggal_kembali AS req_tgl_kembali, r.jam_kembali,
             r.kegiatan, r.jumlah_penumpang, r.status AS status_request, r.surat_penugasan,
             r.nama_atasan, r.catatan_atasan, r.catatan_pool, r.created_at AS tanggal_diajukan,

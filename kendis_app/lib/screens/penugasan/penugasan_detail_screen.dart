@@ -37,13 +37,17 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
       await PenugasanService.mulaiPerjalanan(widget.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Perjalanan dimulai. Selamat bertugas!'), backgroundColor: AppColors.success),
+        const SnackBar(
+            content: Text('Perjalanan dimulai. Selamat bertugas!'),
+            backgroundColor: AppColors.success),
       );
-      BadgeNotifier.instance.refresh(); // <-- TAMBAHAN: status berubah -> badge Tugas langsung update
+      BadgeNotifier.instance
+          .refresh(); // <-- TAMBAHAN: status berubah -> badge Tugas langsung update
       _reload();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), backgroundColor: AppColors.danger));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.message), backgroundColor: AppColors.danger));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -56,9 +60,11 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
   /// langsung mulai perjalanan seperti biasa tanpa perlu pilih kendaraan lagi.
   Future<void> _onTapMulaiPerjalanan(Map<String, dynamic> d) async {
     if (d['nopol'] == null) {
-      final started = await showPilihKendaraanDialog(context, int.parse(d['id'].toString()));
+      final started = await showPilihKendaraanDialog(
+          context, int.parse(d['id'].toString()));
       if (started) {
-        BadgeNotifier.instance.refresh(); // <-- TAMBAHAN: jaga-jaga kalau dialog belum refresh sendiri
+        BadgeNotifier.instance
+            .refresh(); // <-- TAMBAHAN: jaga-jaga kalau dialog belum refresh sendiri
         _reload();
       }
     } else {
@@ -105,13 +111,17 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
       final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tidak ada aplikasi untuk membuka file ini'), backgroundColor: AppColors.danger),
+          const SnackBar(
+              content: Text('Tidak ada aplikasi untuk membuka file ini'),
+              backgroundColor: AppColors.danger),
         );
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal membuka file: $e'), backgroundColor: AppColors.danger),
+        SnackBar(
+            content: Text('Gagal membuka file: $e'),
+            backgroundColor: AppColors.danger),
       );
     }
   }
@@ -123,6 +133,8 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
       case 'completed':
       case 'rated':
         return AppColors.success;
+      case 'rejected_atasan':
+      case 'rejected_pool':
       case 'cancelled':
         return AppColors.danger;
       default:
@@ -140,6 +152,10 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
         return 'ON TRIP';
       case 'completed':
         return 'SELESAI';
+      case 'rejected_atasan':
+        return 'DITOLAK ATASAN';
+      case 'rejected_pool':
+        return 'DITOLAK POOL';
       default:
         return (statusLabel ?? statusRequest ?? '-').toString().toUpperCase();
     }
@@ -157,7 +173,8 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
               return Column(
                 children: [
                   _Header(onBack: () => Navigator.of(context).pop()),
-                  const Expanded(child: Center(child: CircularProgressIndicator())),
+                  const Expanded(
+                      child: Center(child: CircularProgressIndicator())),
                 ],
               );
             }
@@ -165,7 +182,9 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
               return Column(
                 children: [
                   _Header(onBack: () => Navigator.of(context).pop()),
-                  Expanded(child: Center(child: Text('Gagal memuat: ${snapshot.error}'))),
+                  Expanded(
+                      child: Center(
+                          child: Text('Gagal memuat: ${snapshot.error}'))),
                 ],
               );
             }
@@ -216,35 +235,57 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.assignment_turned_in_outlined, color: AppColors.primary, size: 20),
+                                  const Icon(
+                                      Icons.assignment_turned_in_outlined,
+                                      color: AppColors.primary,
+                                      size: 20),
                                   const SizedBox(width: 8),
                                   const Expanded(
                                     child: Text(
                                       "Laporan Realisasi",
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textPrimary),
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          color: AppColors.textPrimary),
                                     ),
                                   ),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 5),
                                     decoration: BoxDecoration(
                                       color: color.withOpacity(.15),
                                       borderRadius: BorderRadius.circular(30),
                                     ),
                                     child: Text(
                                       _statusText(statusRequest, null),
-                                      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                          color: color,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 18),
 
-                              _DetailRow(label: "KODE REQUEST", value: d['kode_request'] ?? '-', valueColor: AppColors.primary),
+                              _DetailRow(
+                                  label: "KODE REQUEST",
+                                  value: d['kode_request'] ?? '-',
+                                  valueColor: AppColors.primary),
                               _DetailRow(
                                 label: "PEMOHON",
-                                value: "${d['nama_pemohon'] ?? '-'}${divisi != null ? ' ($divisi)' : ''}",
+                                value:
+                                    "${d['nama_pemohon'] ?? '-'}${divisi != null ? ' ($divisi)' : ''}",
                               ),
-                              _DetailRow(label: "NO HP PEMOHON", value: d['hp_pemohon'] ?? '-'),
+                              _DetailRow(
+                                label: "TITIK JEMPUT",
+                                value: (d['titik_jemput']?.toString().trim().isNotEmpty ?? false)
+                                    ? d['titik_jemput']
+                                    : 'Titik jemput belum dicantumkan',
+                              ),
+                              _DetailRow(
+                                  label: "NO HP PEMOHON",
+                                  value: d['hp_pemohon'] ?? '-'),
                               _DetailRow(
                                 label: "TUJUAN",
                                 value: d['tempat_tujuan'] ?? '-',
@@ -257,65 +298,100 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text("WAKTU", style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w600)),
+                                    const Text("WAKTU",
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w600)),
                                     const SizedBox(height: 6),
                                     Row(
                                       children: [
-                                        const Icon(Icons.event_available, size: 16, color: AppColors.success),
+                                        const Icon(Icons.event_available,
+                                            size: 16, color: AppColors.success),
                                         const SizedBox(width: 6),
                                         Text(
                                           "${d['req_tgl_berangkat'] ?? d['tanggal_berangkat'] ?? '-'}, ${d['jam_berangkat'] ?? '-'}",
-                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                                          style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textPrimary),
                                         ),
                                       ],
                                     ),
-                                    if (d['req_tgl_kembali'] != null || d['tanggal_kembali'] != null) ...[
+                                    if (d['req_tgl_kembali'] != null ||
+                                        d['tanggal_kembali'] != null) ...[
                                       const SizedBox(height: 6),
                                       Row(
                                         children: [
-                                          const Icon(Icons.event_busy, size: 16, color: AppColors.danger),
+                                          const Icon(Icons.event_busy,
+                                              size: 16,
+                                              color: AppColors.danger),
                                           const SizedBox(width: 6),
                                           Text(
                                             "${d['req_tgl_kembali'] ?? d['tanggal_kembali']}",
-                                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                                            style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.textPrimary),
                                           ),
                                         ],
                                       ),
                                     ],
                                     const SizedBox(height: 8),
-                                    Container(height: 1, color: const Color(0xFFEFF2F6)),
+                                    Container(
+                                        height: 1,
+                                        color: const Color(0xFFEFF2F6)),
                                   ],
                                 ),
                               ),
 
-                              _DetailRow(label: "KEGIATAN", value: d['kegiatan'] ?? '-'),
-                              _DetailRow(label: "PENUMPANG", value: "${d['jumlah_penumpang'] ?? '-'} orang"),
+                              _DetailRow(
+                                  label: "KEGIATAN",
+                                  value: d['kegiatan'] ?? '-'),
+                              _DetailRow(
+                                  label: "PENUMPANG",
+                                  value:
+                                      "${d['jumlah_penumpang'] ?? '-'} orang"),
 
                               if (namaDriver != null) ...[
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 14),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      const Text("DRIVER", style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w600)),
+                                      const Text("DRIVER",
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.grey,
+                                              fontWeight: FontWeight.w600)),
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
                                           Text(namaDriver,
-                                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                              style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                  color:
+                                                      AppColors.textPrimary)),
                                         ],
                                       ),
                                       const SizedBox(height: 8),
-                                      Container(height: 1, color: const Color(0xFFEFF2F6)),
+                                      Container(
+                                          height: 1,
+                                          color: const Color(0xFFEFF2F6)),
                                     ],
                                   ),
                                 ),
-                                _DetailRow(label: "NO HP DRIVER", value: hpDriver ?? '-'),
+                                _DetailRow(
+                                    label: "NO HP DRIVER",
+                                    value: hpDriver ?? '-'),
                               ],
 
                               _DetailRow(
                                 label: "KENDARAAN",
-                                value: "${d['nopol'] ?? '-'} - ${d['merk'] ?? '-'} (${d['warna'] ?? '-'})",
+                                value:
+                                    "${d['nopol'] ?? '-'} - ${d['merk'] ?? '-'} (${d['warna'] ?? '-'})",
                                 icon: Icons.directions_car_filled_outlined,
                               ),
 
@@ -323,33 +399,49 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 14),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const Text("SURAT PENUGASAN",
-                                          style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w600)),
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.grey,
+                                              fontWeight: FontWeight.w600)),
                                       const SizedBox(height: 6),
                                       if (_isImageFile(suratPenugasan))
-                                        _SuratThumb(url: _fileUrl(suratPenugasan))
+                                        _SuratThumb(
+                                            url: _fileUrl(suratPenugasan))
                                       else
                                         OutlinedButton.icon(
-                                          onPressed: () => _lihatSuratPenugasan(suratPenugasan),
-                                          icon: const Icon(Icons.description_outlined, size: 16),
+                                          onPressed: () => _lihatSuratPenugasan(
+                                              suratPenugasan),
+                                          icon: const Icon(
+                                              Icons.description_outlined,
+                                              size: 16),
                                           label: const Text("Lihat File"),
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor: AppColors.primary,
-                                            side: const BorderSide(color: Color(0xFFDDE3EA)),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            side: const BorderSide(
+                                                color: Color(0xFFDDE3EA)),
+                                            shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(10)),
                                           ),
                                         ),
                                       const SizedBox(height: 8),
-                                      Container(height: 1, color: const Color(0xFFEFF2F6)),
+                                      Container(
+                                          height: 1,
+                                          color: const Color(0xFFEFF2F6)),
                                     ],
                                   ),
                                 ),
                               ],
 
                               if (catatanPool != null)
-                                _DetailRow(label: "CATATAN POOL", value: catatanPool, isLast: true),
+                                _DetailRow(
+                                    label: "CATATAN POOL",
+                                    value: catatanPool,
+                                    isLast: true),
                             ],
                           ),
                         ),
@@ -358,15 +450,23 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
 
                         /// ================= AKSI (mengikuti status penugasan) =================
                         if (statusValidasi != 'approved')
-                          _InfoBanner(text: 'Menunggu validasi dari atasan pool kendis.', color: AppColors.warning)
+                          _InfoBanner(
+                              text:
+                                  'Menunggu validasi dari atasan pool kendis.',
+                              color: AppColors.warning)
                         else if (!isBerangkat)
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
-                              onPressed: _submitting ? null : () => _onTapMulaiPerjalanan(d),
+                              onPressed: _submitting
+                                  ? null
+                                  : () => _onTapMulaiPerjalanan(d),
                               icon: _submitting
                                   ? const SizedBox(
-                                      width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                          color: Colors.white, strokeWidth: 2))
                                   : const Icon(Icons.play_arrow_rounded),
                               label: const Text('Mulai Perjalanan'),
                             ),
@@ -382,7 +482,10 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                                 // berupa Map<String, dynamic> mentah dari API, jadi di-convert
                                 // dulu pakai PenugasanModel.fromJson(...).
                                 Navigator.of(context)
-                                    .push(MaterialPageRoute(builder: (_) => IsiLaporanScreen(penugasan: PenugasanModel.fromJson(d))))
+                                    .push(MaterialPageRoute(
+                                        builder: (_) => IsiLaporanScreen(
+                                            penugasan:
+                                                PenugasanModel.fromJson(d))))
                                     .then((_) => _reload());
                               },
                               icon: const Icon(Icons.receipt_long),
@@ -390,7 +493,10 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                             ),
                           )
                         else
-                          _InfoBanner(text: 'Perjalanan ini sudah selesai. Terima kasih!', color: AppColors.success),
+                          _InfoBanner(
+                              text:
+                                  'Perjalanan ini sudah selesai. Terima kasih!',
+                              color: AppColors.success),
                       ],
                     ),
                   ),
@@ -413,8 +519,10 @@ class _PenugasanDetailScreenState extends State<PenugasanDetailScreen> {
                         backgroundColor: AppColors.textPrimary,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 36, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                   ),
@@ -448,7 +556,10 @@ class _Header extends StatelessWidget {
           const Expanded(
             child: Text(
               "Detail Penugasan",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary),
             ),
           ),
         ],
@@ -489,15 +600,28 @@ class _ProgressTrackerState extends State<_ProgressTracker> {
     final tglDriverDitunjuk = d['tanggal_driver_ditunjuk']?.toString();
     final tglPersetujuanPool = d['tanggal_persetujuan_pool']?.toString();
     final tglMulai = d['tanggal_mulai']?.toString();
-    final tglSelesai = d['tanggal_selesai']?.toString() ?? d['tanggal_lapor']?.toString();
+    final tglSelesai =
+        d['tanggal_selesai']?.toString() ?? d['tanggal_lapor']?.toString();
 
     // Fallback ke status enum kalau timestamp-nya null (mis. data lawas).
     final persetujuanAtasanDone = tglPersetujuanAtasan != null ||
-        ['approved_atasan', 'pool_received', 'driver_assigned', 'approved_pool', 'on_trip', 'completed', 'rated'].contains(statusRequest);
+        [
+          'approved_atasan',
+          'pool_received',
+          'driver_assigned',
+          'approved_pool',
+          'on_trip',
+          'completed',
+          'rated'
+        ].contains(statusRequest);
     final driverDitunjukDone = tglDriverDitunjuk != null ||
-        ['driver_assigned', 'approved_pool', 'on_trip', 'completed', 'rated'].contains(statusRequest);
-    final persetujuanPoolDone = tglPersetujuanPool != null || ['approved_pool', 'on_trip', 'completed', 'rated'].contains(statusRequest);
-    final selesaiDone = tglSelesai != null || ['completed', 'rated'].contains(statusRequest);
+        ['driver_assigned', 'approved_pool', 'on_trip', 'completed', 'rated']
+            .contains(statusRequest);
+    final persetujuanPoolDone = tglPersetujuanPool != null ||
+        ['approved_pool', 'on_trip', 'completed', 'rated']
+            .contains(statusRequest);
+    final selesaiDone =
+        tglSelesai != null || ['completed', 'rated'].contains(statusRequest);
     // "Perjalanan" baru dianggap selesai (centang hijau) kalau seluruh siklus
     // sudah kelar (selesaiDone) — selama masih on_trip, tahap ini harus tetap
     // jadi "current" (bukan done), supaya current-step & progress bar gak
@@ -571,7 +695,8 @@ class _ProgressTrackerState extends State<_ProgressTracker> {
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(
+                        color: AppColors.primary, shape: BoxShape.circle),
                     child: Icon(
                       allDone ? Icons.flag_outlined : steps[currentIndex].icon,
                       color: Colors.white,
@@ -584,22 +709,30 @@ class _ProgressTrackerState extends State<_ProgressTracker> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
                             color: AppColors.primary.withOpacity(.1),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             allDone ? "Selesai" : "Sedang Berlangsung",
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary),
+                            style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary),
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(currentLabel,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                            style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary)),
                         const SizedBox(height: 2),
                         Text("Step $currentStepNumber dari ${steps.length}",
-                            style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.textMuted)),
                       ],
                     ),
                   ),
@@ -608,8 +741,13 @@ class _ProgressTrackerState extends State<_ProgressTracker> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text("$progressPercent%",
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary)),
-                      const Text("Progress", style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary)),
+                      const Text("Progress",
+                          style: TextStyle(
+                              fontSize: 11, color: AppColors.textMuted)),
                     ],
                   ),
                 ],
@@ -629,7 +767,9 @@ class _ProgressTrackerState extends State<_ProgressTracker> {
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
-                    color: i < currentStepNumber ? AppColors.primary : const Color(0xFFE3E7EC),
+                    color: i < currentStepNumber
+                        ? AppColors.primary
+                        : const Color(0xFFE3E7EC),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -656,9 +796,13 @@ class _ProgressTrackerState extends State<_ProgressTracker> {
                       children: const [
                         Expanded(
                           child: Text("Riwayat Proses",
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary)),
                         ),
-                        Icon(Icons.keyboard_arrow_up_rounded, color: AppColors.textMuted),
+                        Icon(Icons.keyboard_arrow_up_rounded,
+                            color: AppColors.textMuted),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -685,18 +829,26 @@ class _TimelineStep {
   final IconData icon;
   final bool done;
   final String? time;
-  const _TimelineStep({required this.label, required this.desc, required this.icon, required this.done, this.time});
+  const _TimelineStep(
+      {required this.label,
+      required this.desc,
+      required this.icon,
+      required this.done,
+      this.time});
 }
 
 class _TimelineStepTile extends StatelessWidget {
   final _TimelineStep step;
   final bool isCurrent;
   final bool isLast;
-  const _TimelineStepTile({required this.step, required this.isCurrent, required this.isLast});
+  const _TimelineStepTile(
+      {required this.step, required this.isCurrent, required this.isLast});
 
   @override
   Widget build(BuildContext context) {
-    final color = step.done ? AppColors.success : (isCurrent ? AppColors.primary : const Color(0xFFD8DEE5));
+    final color = step.done
+        ? AppColors.success
+        : (isCurrent ? AppColors.primary : const Color(0xFFD8DEE5));
 
     return IntrinsicHeight(
       child: Row(
@@ -714,9 +866,19 @@ class _TimelineStepTile extends StatelessWidget {
                 ),
                 child: step.done
                     ? const Icon(Icons.check, color: Colors.white, size: 13)
-                    : (isCurrent ? Center(child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle))) : null),
+                    : (isCurrent
+                        ? Center(
+                            child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle)))
+                        : null),
               ),
-              if (!isLast) Expanded(child: Container(width: 2, color: color.withOpacity(.4))),
+              if (!isLast)
+                Expanded(
+                    child: Container(width: 2, color: color.withOpacity(.4))),
             ],
           ),
           const SizedBox(width: 12),
@@ -734,13 +896,19 @@ class _TimelineStepTile extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: step.done || isCurrent ? AppColors.textPrimary : AppColors.textMuted)),
+                                color: step.done || isCurrent
+                                    ? AppColors.textPrimary
+                                    : AppColors.textMuted)),
                         const SizedBox(height: 2),
-                        Text(step.desc, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                        Text(step.desc,
+                            style: const TextStyle(
+                                fontSize: 11, color: AppColors.textMuted)),
                       ],
                     ),
                   ),
-                  Text(step.time ?? '-', style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  Text(step.time ?? '-',
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.textMuted)),
                 ],
               ),
             ),
@@ -777,7 +945,11 @@ class _DetailRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w600)),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -788,14 +960,19 @@ class _DetailRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   value,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: valueColor ?? AppColors.textPrimary),
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: valueColor ?? AppColors.textPrimary),
                 ),
               ),
             ],
           ),
           if (subValue != null && subValue!.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(subValue!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            Text(subValue!,
+                style:
+                    const TextStyle(fontSize: 12, color: AppColors.textMuted)),
           ],
           if (!isLast) ...[
             const SizedBox(height: 8),
@@ -817,12 +994,16 @@ class _InfoBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
           Icon(Icons.info_outline, color: color, size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w500))),
+          Expanded(
+              child: Text(text,
+                  style: TextStyle(color: color, fontWeight: FontWeight.w500))),
         ],
       ),
     );
@@ -841,12 +1022,9 @@ class _SuratThumb extends StatelessWidget {
     return GestureDetector(
       onTap: () => showDialog(
         context: context,
-        // Header ngrok wajib disertakan juga di sini, bukan cuma di
-        // thumbnail-nya — dialog full-screen ini bikin request baru yang
-        // terpisah ke Image.network.
         builder: (_) => Dialog(
           child: InteractiveViewer(
-            child: Image.network(url, headers: const {'ngrok-skip-browser-warning': 'true'}),
+            child: Image.network(url),
           ),
         ),
       ),
@@ -862,19 +1040,23 @@ class _SuratThumb extends StatelessWidget {
             child: Image.network(
               url,
               fit: BoxFit.cover,
-              // Header ini wajib supaya ngrok free tier langsung balikin
-              // gambar aslinya, bukan halaman peringatan interstitial.
-              headers: const {'ngrok-skip-browser-warning': 'true'},
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
-                  : const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+                  : const Center(
+                      child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2))),
               errorBuilder: (_, __, ___) => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.broken_image_outlined, color: AppColors.textMuted, size: 28),
+                    Icon(Icons.broken_image_outlined,
+                        color: AppColors.textMuted, size: 28),
                     const SizedBox(height: 4),
-                    Text('Gagal memuat', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                    Text('Gagal memuat',
+                        style: TextStyle(
+                            fontSize: 11, color: AppColors.textMuted)),
                   ],
                 ),
               ),

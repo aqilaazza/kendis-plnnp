@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
@@ -17,13 +16,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _nidController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  late final TapGestureRecognizer _bantuanTapRecognizer;
-
-  @override
-  void initState() {
-    super.initState();
-    _bantuanTapRecognizer = TapGestureRecognizer()..onTap = _openPusatBantuan;
-  }
 
   void _openPusatBantuan() {
     Navigator.of(context).push(
@@ -35,7 +27,6 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _nidController.dispose();
     _passwordController.dispose();
-    _bantuanTapRecognizer.dispose();
     super.dispose();
   }
 
@@ -226,26 +217,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 16),
-                          Center(
-                            child: RichText(
-                              text: TextSpan(
-                                style: TextStyle(fontSize: 12, color: AppColors.textBody),
-                                children: [
-                                  const TextSpan(text: 'Kendala saat masuk? '),
-                                  TextSpan(
-                                    text: 'Butuh Bantuan',
-                                    style: TextStyle(
-                                      color: AppColors.accentGold,
-                                      fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                    recognizer: _bantuanTapRecognizer,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ),

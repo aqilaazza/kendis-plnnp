@@ -74,17 +74,19 @@ try {
     // mulai.php ('Perjalanan Dimulai') karena progress tracker di Detail
     // Penugasan menarik timestamp tahap "Perjalanan" dari judul notifikasi
     // ini. Kalau judulnya diubah, sesuaikan juga query di detail.php.
-    $req = $pdo->prepare("SELECT id_pemohon, kode_request FROM request_kendis WHERE id = :rid");
+    $req = $pdo->prepare("SELECT id_pemohon, kode_request, titik_jemput, tempat_tujuan FROM request_kendis WHERE id = :rid");
     $req->execute(['rid' => $penugasan['request_id']]);
     $r = $req->fetch();
 
     $pdo->prepare(
         "INSERT INTO notifikasi (id_user, id_request, judul, pesan, link)
-         VALUES (:uid, :rid, 'Perjalanan Dimulai', :pesan, '/kendis/permintaan_saya.php')"
+         VALUES (:uid, :rid, 'Perjalanan Dimulai', :pesan, '/permintaan_saya.php')"
     )->execute([
         'uid' => $r['id_pemohon'],
         'rid' => $penugasan['request_id'],
-        'pesan' => "Kendaraan {$kendaraan['nopol']} dipilih dan perjalanan dinas {$r['kode_request']} telah dimulai oleh driver.",
+        'pesan' => "Kendaraan {$kendaraan['nopol']} dipilih. Perjalanan dinas {$r['kode_request']} dari " .
+            (($r['titik_jemput'] ?? '') !== '' ? $r['titik_jemput'] : 'titik jemput belum dicantumkan') .
+            " ke {$r['tempat_tujuan']} telah dimulai oleh driver.",
     ]);
 
     $pdo->commit();

@@ -42,9 +42,9 @@ Future<void> _initLocalNotifications() async {
       try {
         final decoded = jsonDecode(payload);
         if (decoded is Map) {
-          _handleTapData(
+          unawaited(_handleTapData(
             decoded.map((key, value) => MapEntry(key.toString(), value)),
-          );
+          ));
         }
       } catch (_) {}
     },
@@ -85,7 +85,7 @@ Future<void> initFCM() async {
 
   FirebaseMessaging.onMessage.listen((message) {
     showLocalNotification(message);
-    showPenugasanOverlay(message);
+    unawaited(showPenugasanOverlay(message));
   });
 
   FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap);
@@ -204,12 +204,26 @@ Future<void> showLocalNotification(RemoteMessage message) async {
   );
 }
 
-void showPenugasanOverlay(RemoteMessage message) {
+Future<bool> _isPenugasanConfirmed(int penugasanId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final driverId = prefs.getInt('user_id');
+    if (driverId == null) return false;
+    final key = 'penugasan_dikonfirmasi_$driverId';
+    final ids = prefs.getStringList(key) ?? const <String>[];
+    return ids.contains(penugasanId.toString());
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<void> showPenugasanOverlay(RemoteMessage message) async {
   final data = message.data;
   final penugasanId = int.tryParse('${data['penugasan_id'] ?? ''}');
 
   if (penugasanId == null || penugasanId <= 0) return;
   if (data['show_popup'] != 'true') return;
+  if (await _isPenugasanConfirmed(penugasanId)) return;
 
   _showPenugasanOverlayData(data, penugasanId);
 }
@@ -219,7 +233,10 @@ void _showPenugasanOverlayData(Map<String, dynamic> data, int penugasanId) {
   if (overlayState == null) return;
 
   final kodeRequest = data['kode_request'] ?? '-';
-  final titikJemput = data['titik_jemput'] ?? 'PLN Nusantara Power HQ, Jakarta';
+  final rawTitikJemput = data['titik_jemput']?.toString().trim() ?? '';
+  final titikJemput = rawTitikJemput.isEmpty
+      ? 'Titik jemput belum dicantumkan'
+      : rawTitikJemput;
   final tujuanAkhir = data['tujuan_akhir'] ?? data['tempat_tujuan'] ?? '-';
   final jadwal = data['jadwal'] ?? '-';
   final urgent = data['urgent'] == 'true';
@@ -264,12 +281,14 @@ Future<void> _markPenugasanConfirmed(int penugasanId) async {
   } catch (_) {}
 }
 
-void _handleTapData(Map<String, dynamic> data) {
+Future<void> _handleTapData(Map<String, dynamic> data) async {
   final penugasanId = int.tryParse('${data['penugasan_id'] ?? ''}');
 
   if (penugasanId != null && penugasanId > 0) {
     if (data['show_popup'] == 'true') {
-      _showPenugasanOverlayData(data, penugasanId);
+      if (!await _isPenugasanConfirmed(penugasanId)) {
+        _showPenugasanOverlayData(data, penugasanId);
+      }
     } else {
       navigatorKey.currentState?.push(
         MaterialPageRoute(
@@ -288,5 +307,5 @@ void _handleTapData(Map<String, dynamic> data) {
 }
 
 void _handleMessageTap(RemoteMessage message) {
-  _handleTapData(message.data);
+  unawaited(_handleTapData(message.data));
 }

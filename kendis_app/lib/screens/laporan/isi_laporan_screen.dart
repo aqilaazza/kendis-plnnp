@@ -68,10 +68,16 @@ class _IsiLaporanScreenState extends State<IsiLaporanScreen> {
 
   // === Validasi per-field, dievaluasi ulang tiap build ===
   bool get _odoStartError => _attemptedSubmit && _odoStartCtrl.text.trim().isEmpty;
-  bool get _odoStopError => _attemptedSubmit && _odoStopCtrl.text.trim().isEmpty;
-  bool get _fotoBbmError => _attemptedSubmit && _totalBbm > 0 && _fotoBbmBytes == null;
-  bool get _fotoTolError => _attemptedSubmit && _parseCurrency(_rupiahTolCtrl.text) > 0 && _fotoTolBytes == null;
-  bool get _fotoParkirError => _attemptedSubmit && _parseCurrency(_rupiahParkirCtrl.text) > 0 && _fotoParkirBytes == null;
+  bool get _odoStopError {
+    if (!_attemptedSubmit) return false;
+    final odoStop = int.tryParse(_odoStopCtrl.text) ?? 0;
+    final odoStart = int.tryParse(_odoStartCtrl.text) ?? 0;
+    return _odoStopCtrl.text.trim().isEmpty || odoStop <= 0 || odoStop < odoStart;
+  }
+
+  bool get _fotoBbmError => _attemptedSubmit && _fotoBbmBytes == null;
+  bool get _fotoTolError => _attemptedSubmit && _fotoTolBytes == null;
+  bool get _fotoParkirError => _attemptedSubmit && _fotoParkirBytes == null;
 
   bool get _hasAnyError => _odoStartError || _odoStopError || _fotoBbmError || _fotoTolError || _fotoParkirError;
 
@@ -378,7 +384,7 @@ class _IsiLaporanScreenState extends State<IsiLaporanScreen> {
                         _odoStopCtrl,
                         kind: _FieldKind.integer,
                         isError: _odoStopError,
-                        errorText: 'Bagian ini wajib diisi',
+                      errorText: 'Harus lebih dari 0 dan tidak kurang dari odometer mulai',
                       ),
                     ),
                   ],
@@ -403,7 +409,7 @@ class _IsiLaporanScreenState extends State<IsiLaporanScreen> {
                 _ReadonlyTotalField(label: 'Total Rupiah BBM', value: 'Rp ${_idRupiah.format(_totalBbm)}'),
                 const SizedBox(height: 14),
                 _bukitFotoButton(
-                  label: _totalBbm > 0 ? 'Foto Bukti Nota BBM' : 'Foto Bukti Nota BBM (opsional)',
+                  label: 'Foto Bukti Nota BBM',
                   bytes: _fotoBbmBytes,
                   fileName: _fotoBbmName,
                   onPick: () => _pickImage(
@@ -424,7 +430,7 @@ class _IsiLaporanScreenState extends State<IsiLaporanScreen> {
                 _labeledField('Biaya Tol (Rp)', _rupiahTolCtrl, kind: _FieldKind.currency),
                 const SizedBox(height: 10),
                 _bukitFotoButton(
-                  label: _parseCurrency(_rupiahTolCtrl.text) > 0 ? 'Bukti Tol' : 'Bukti Tol (opsional)',
+                  label: 'Bukti Tol',
                   bytes: _fotoTolBytes,
                   fileName: _fotoTolName,
                   onPick: () => _pickImage(
@@ -437,7 +443,7 @@ class _IsiLaporanScreenState extends State<IsiLaporanScreen> {
                 _labeledField('Biaya Parkir (Rp)', _rupiahParkirCtrl, kind: _FieldKind.currency),
                 const SizedBox(height: 10),
                 _bukitFotoButton(
-                  label: _parseCurrency(_rupiahParkirCtrl.text) > 0 ? 'Bukti Parkir' : 'Bukti Parkir (opsional)',
+                  label: 'Bukti Parkir',
                   bytes: _fotoParkirBytes,
                   fileName: _fotoParkirName,
                   onPick: () => _pickImage(
@@ -655,7 +661,7 @@ class _IsiLaporanScreenState extends State<IsiLaporanScreen> {
         if (isError)
           Padding(
             padding: const EdgeInsets.only(top: 4, left: 2),
-            child: Text('Bagian ini wajib diisi',
+            child: Text('Bukti wajib diunggah',
                 style: TextStyle(fontSize: 11, color: AppColors.danger, fontWeight: FontWeight.w600)),
           ),
       ],

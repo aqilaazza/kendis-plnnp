@@ -21,7 +21,7 @@ class PenugasanListScreen extends StatefulWidget {
 
 class _PenugasanListScreenState extends State<PenugasanListScreen> {
   // NOTE: Figma menggunakan filter berbasis waktu (Semua / Minggu Ini / Bulan
-  // Ini), bukan filter status. 
+  // Ini), bukan filter status.
   late String _filter;
   late Future<List<PenugasanModel>> _future;
   late Future<Map<String, dynamic>> _ringkasanFuture;
@@ -75,12 +75,14 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
   /// badge count "Aktif" — dipanggil dari initState, RefreshIndicator, ganti
   /// filter, maupun search.
   void _loadAll() {
-    _future = PenugasanService.getList(status: _filter, search: _searchCtrl.text);
+    _future =
+        PenugasanService.getList(status: _filter, search: _searchCtrl.text);
     _ringkasanFuture = PenugasanService.getRingkasan();
     // Jumlah data untuk badge chip "Aktif" — diambil terpisah supaya angkanya
     // tetap tampil walaupun user sedang berada di filter Semua/Selesai.
     // Sengaja tidak ikut search, biar badge selalu menunjukkan total aktif.
-    _aktifCountFuture = PenugasanService.getList(status: 'aktif').then((l) => l.length);
+    _aktifCountFuture =
+        PenugasanService.getList(status: 'aktif').then((l) => l.length);
   }
 
   /// Dipanggil oleh RefreshIndicator (tarik ke bawah untuk refresh).
@@ -96,7 +98,8 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
     _debounce = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
       setState(() {
-        _future = PenugasanService.getList(status: _filter, search: _searchCtrl.text);
+        _future =
+            PenugasanService.getList(status: _filter, search: _searchCtrl.text);
       });
     });
   }
@@ -104,7 +107,8 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
   void _setFilter(String filter) {
     setState(() {
       _filter = filter;
-      _future = PenugasanService.getList(status: filter, search: _searchCtrl.text);
+      _future =
+          PenugasanService.getList(status: filter, search: _searchCtrl.text);
     });
   }
 
@@ -169,7 +173,8 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                           ),
-                        if (Navigator.of(context).canPop()) const SizedBox(width: 8),
+                        if (Navigator.of(context).canPop())
+                          const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
                             "Riwayat Penugasan",
@@ -183,7 +188,8 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
                         IconButton(
                           onPressed: () {
                             Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const NotifikasiScreen()),
+                              MaterialPageRoute(
+                                  builder: (_) => const NotifikasiScreen()),
                             );
                           },
                           icon: const Icon(
@@ -218,186 +224,207 @@ class _PenugasanListScreenState extends State<PenugasanListScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.only(bottom: 100),
                     child: Column(
-                    children: [
-                      const SizedBox(height: 16),
+                      children: [
+                        const SizedBox(height: 16),
 
-                      /// ================= FILTER (waktu) =================
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              FutureBuilder<int>(
-                                future: _aktifCountFuture,
-                                builder: (context, snap) {
-                                  return _FilterChip(
-                                    label: 'Aktif',
-                                    value: 'aktif',
-                                    selected: _filter,
-                                    onTap: _setFilter,
-                                    count: snap.data,
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              _FilterChip(
-                                label: 'Semua',
-                                value: 'semua',
-                                selected: _filter,
-                                onTap: _setFilter,
-                              ),
-                              const SizedBox(width: 8),
-                              _FilterChip(
-                                label: 'Selesai',
-                                value: 'selesai',
-                                selected: _filter,
-                                onTap: _setFilter,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      /// ================= SEARCH =================
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: TextField(
-                          controller: _searchCtrl,
-                          decoration: InputDecoration(
-                            hintText: "Cari laporan...",
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: _searchCtrl.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    icon: const Icon(Icons.close, size: 18),
-                                    onPressed: () => _searchCtrl.clear(),
-                                  ),
-                            filled: true,
-                            fillColor: const Color(0xFFF5F7FA),
-                            prefixIconColor: Colors.grey,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide.none,
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      /// ================= LIST =================
-                      FutureBuilder<List<PenugasanModel>>(
-                        future: _future,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.waiting) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 40),
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          }
-                          if (snapshot.hasError) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 40),
-                              child: Center(child: Text('Gagal memuat: ${snapshot.error}')),
-                            );
-                          }
-                          final list = snapshot.data ?? [];
-                          if (list.isEmpty) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 40),
-                              child: Center(
-                                child: Text(
-                                  'Belum ada penugasan.',
-                                  style: TextStyle(color: AppColors.textMuted),
-                                ),
-                              ),
-                            );
-                          }
-
-                          _maybeScrollToHighlight(list);
-
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Column(
+                        /// ================= FILTER (waktu) =================
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
                               children: [
-                                for (final p in list)
-                                  _PenugasanTile(
-                                    // Dicocokkan ke idRequest (request_kendis.id), bukan p.id
-                                    // (penugasan.id) -- lihat catatan di _maybeScrollToHighlight.
-                                    key: p.idRequest == widget.highlightId ? _highlightKey : null,
-                                    penugasan: p,
-                                    highlighted: _highlightGlowVisible && p.idRequest == widget.highlightId,
-                                  ),
+                                FutureBuilder<int>(
+                                  future: _aktifCountFuture,
+                                  builder: (context, snap) {
+                                    return _FilterChip(
+                                      label: 'Aktif',
+                                      value: 'aktif',
+                                      selected: _filter,
+                                      onTap: _setFilter,
+                                      count: snap.data,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _FilterChip(
+                                  label: 'Semua',
+                                  value: 'semua',
+                                  selected: _filter,
+                                  onTap: _setFilter,
+                                ),
+                                const SizedBox(width: 8),
+                                _FilterChip(
+                                  label: 'Selesai',
+                                  value: 'selesai',
+                                  selected: _filter,
+                                  onTap: _setFilter,
+                                ),
                               ],
                             ),
-                          );
-                        },
-                      ),
-
-                      /// ================= RINGKASAN BULAN INI =================
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "RINGKASAN BULAN INI",
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: .5,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              FutureBuilder<Map<String, dynamic>>(
-                                future: _ringkasanFuture,
-                                builder: (context, snap) {
-                                  final r = snap.data;
-                                  final jumlahLaporan = r?['jumlah_laporan']?.toString() ?? '-';
-                                  final totalKm = r?['total_km']?.toString() ?? '-';
-                                  final totalRupiah = r?['total_rupiah'];
-                                  final totalRpLabel = totalRupiah == null
-                                      ? '-'
-                                      : totalRupiah >= 1000000
-                                          ? '${(totalRupiah / 1000000).toStringAsFixed(1)}jt'
-                                          : '${(totalRupiah / 1000).round()}rb';
-                                  return Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                    children: [
-                                      _SummaryStat(value: jumlahLaporan, label: "LAPORAN"),
-                                      _SummaryStat(value: totalKm, label: "KM JARAK"),
-                                      _SummaryStat(value: totalRpLabel, label: "TOTAL RP"),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+
+                        const SizedBox(height: 16),
+
+                        /// ================= SEARCH =================
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: TextField(
+                            controller: _searchCtrl,
+                            decoration: InputDecoration(
+                              hintText: "Cari laporan...",
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _searchCtrl.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(Icons.close, size: 18),
+                                      onPressed: () => _searchCtrl.clear(),
+                                    ),
+                              filled: true,
+                              fillColor: const Color(0xFFF5F7FA),
+                              prefixIconColor: Colors.grey,
+                              isDense: true,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(vertical: 14),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        /// ================= LIST =================
+                        FutureBuilder<List<PenugasanModel>>(
+                          future: _future,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 40),
+                                child:
+                                    Center(child: CircularProgressIndicator()),
+                              );
+                            }
+                            if (snapshot.hasError) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 40),
+                                child: Center(
+                                    child: Text(
+                                        'Gagal memuat: ${snapshot.error}')),
+                              );
+                            }
+                            final list = snapshot.data ?? [];
+                            if (list.isEmpty) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 40),
+                                child: Center(
+                                  child: Text(
+                                    'Belum ada penugasan.',
+                                    style:
+                                        TextStyle(color: AppColors.textMuted),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            _maybeScrollToHighlight(list);
+
+                            return Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              child: Column(
+                                children: [
+                                  for (final p in list)
+                                    _PenugasanTile(
+                                      // Dicocokkan ke idRequest (request_kendis.id), bukan p.id
+                                      // (penugasan.id) -- lihat catatan di _maybeScrollToHighlight.
+                                      key: p.idRequest == widget.highlightId
+                                          ? _highlightKey
+                                          : null,
+                                      penugasan: p,
+                                      highlighted: _highlightGlowVisible &&
+                                          p.idRequest == widget.highlightId,
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+
+                        /// ================= RINGKASAN BULAN INI =================
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 18, horizontal: 16),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "RINGKASAN BULAN INI",
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: .5,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                FutureBuilder<Map<String, dynamic>>(
+                                  future: _ringkasanFuture,
+                                  builder: (context, snap) {
+                                    final r = snap.data;
+                                    final jumlahLaporan =
+                                        r?['jumlah_laporan']?.toString() ?? '-';
+                                    final totalKm =
+                                        r?['total_km']?.toString() ?? '-';
+                                    final totalRupiah = r?['total_rupiah'];
+                                    final totalRpLabel = totalRupiah == null
+                                        ? '-'
+                                        : totalRupiah >= 1000000
+                                            ? '${(totalRupiah / 1000000).toStringAsFixed(1)}jt'
+                                            : '${(totalRupiah / 1000).round()}rb';
+                                    return Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceAround,
+                                      children: [
+                                        _SummaryStat(
+                                            value: jumlahLaporan,
+                                            label: "LAPORAN"),
+                                        _SummaryStat(
+                                            value: totalKm, label: "KM JARAK"),
+                                        _SummaryStat(
+                                            value: totalRpLabel,
+                                            label: "TOTAL RP"),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -434,7 +461,9 @@ class _FilterChip extends StatelessWidget {
           color: isSelected ? AppColors.primary.withOpacity(.08) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primary.withOpacity(.35) : const Color(0xFFE8EDF2),
+            color: isSelected
+                ? AppColors.primary.withOpacity(.35)
+                : const Color(0xFFE8EDF2),
           ),
         ),
         child: Row(
@@ -530,6 +559,8 @@ class _PenugasanTile extends StatelessWidget {
       case 'completed':
       case 'rated':
         return AppColors.success;
+      case 'rejected_atasan':
+      case 'rejected_pool':
       case 'cancelled':
         return AppColors.danger;
       default:
@@ -547,6 +578,10 @@ class _PenugasanTile extends StatelessWidget {
         return 'ON TRIP';
       case 'completed':
         return 'SELESAI';
+      case 'rejected_atasan':
+        return 'DITOLAK ATASAN';
+      case 'rejected_pool':
+        return 'DITOLAK POOL';
       default:
         return penugasan.statusLabel.toUpperCase();
     }
@@ -559,6 +594,8 @@ class _PenugasanTile extends StatelessWidget {
       case 'completed':
       case 'rated':
         return Icons.check_circle_outline;
+      case 'rejected_atasan':
+      case 'rejected_pool':
       case 'cancelled':
         return Icons.cancel_outlined;
       default:
@@ -598,286 +635,315 @@ class _PenugasanTile extends StatelessWidget {
                 color: highlighted ? AppColors.accentGold : Colors.transparent,
                 width: 2,
               ),
-              color: highlighted ? AppColors.accentGold.withOpacity(0.05) : Colors.transparent,
+              color: highlighted
+                  ? AppColors.accentGold.withOpacity(0.05)
+                  : Colors.transparent,
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: highlighted
-                      ? Column(
-                          key: const ValueKey('highlight-tag'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: highlighted
+                        ? Column(
+                            key: const ValueKey('highlight-tag'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.accentGold,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.notifications_active,
+                                        size: 12, color: Colors.white),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Dari Notifikasi',
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                          )
+                        : const SizedBox(
+                            key: ValueKey('no-tag'), width: double.infinity),
+                  ),
+
+                  /// ================= HEADER: icon + tanggal/kode + status =================
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: _statusColor.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(_statusIcon, size: 18, color: _statusColor),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.accentGold,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.notifications_active, size: 12, color: Colors.white),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Dari Notifikasi',
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-                                  ),
-                                ],
+                            Text(
+                              "${penugasan.tanggalBerangkat} • ${penugasan.jamBerangkat} WIB",
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 2),
+                            Text(
+                              penugasan.kodeRequest,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
                           ],
-                        )
-                      : const SizedBox(key: ValueKey('no-tag'), width: double.infinity),
-                ),
-                /// ================= HEADER: icon + tanggal/kode + status =================
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: _statusColor.withOpacity(.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(_statusIcon, size: 18, color: _statusColor),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "${penugasan.tanggalBerangkat} • ${penugasan.jamBerangkat} WIB",
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            penugasan.kodeRequest,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _statusColor.withOpacity(.15),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Text(
-                        _statusText,
-                        style: TextStyle(
-                          color: _statusColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-                Container(height: 1, color: const Color(0xFFEFF2F6)),
-                const SizedBox(height: 14),
-
-                /// ================= RUTE PERJALANAN =================
-                const Text(
-                  "RUTE PERJALANAN",
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: .3,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Text(
-                      penugasan.tempatTujuan.toUpperCase(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    if ((penugasan.lokasiTujuan ?? '').isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Icon(Icons.arrow_forward, size: 16, color: AppColors.primary),
-                      ),
-                      Expanded(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _statusColor.withOpacity(.15),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
                         child: Text(
-                          penugasan.lokasiTujuan!,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 16,
-                            color: AppColors.textBody,
+                          _statusText,
+                          style: TextStyle(
+                            color: _statusColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
                           ),
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                /// ================= PEMOHON / KENDARAAN =================
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            "PEMOHON",
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            penugasan.namaPemohon ?? '-',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            "KENDARAAN",
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            (penugasan.nopol == null && penugasan.merkKendaraan == null)
-                                ? '-'
-                                : "${penugasan.nopol ?? '-'} (${penugasan.merkKendaraan ?? '-'})",
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: AppColors.primary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 18),
-
-                /// ================= JADWAL PERJALANAN =================
-                const Text(
-                  "JADWAL PERJALANAN",
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: .3,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _InfoBox(
-                        title: "BERANGKAT",
-                        value: "${penugasan.tanggalBerangkat}, ${penugasan.jamBerangkat}",
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8),
-                      child: Icon(Icons.arrow_forward, size: 16, color: Colors.grey),
-                    ),
-                    Expanded(
-                      child: _InfoBox(
-                        title: "KEMBALI",
-                        value: (penugasan.tanggalKembali == null && penugasan.jamKembali == null)
-                            ? "-"
-                            : "${penugasan.tanggalKembali ?? '-'}, ${penugasan.jamKembali ?? '-'}",
-                      ),
-                    ),
-                  ],
-                ),
 
-                const SizedBox(height: 18),
+                  const SizedBox(height: 16),
+                  Container(height: 1, color: const Color(0xFFEFF2F6)),
+                  const SizedBox(height: 14),
 
-                /// ================= BUTTON =================
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PenugasanDetailScreen(
-                                id: penugasan.id,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.visibility_outlined, size: 16),
-                        label: const Text("Detail"),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textBody,
-                          side: const BorderSide(color: Color(0xFFDDE3EA)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  /// ================= RUTE PERJALANAN =================
+                  const Text(
+                    "RUTE PERJALANAN",
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          penugasan.tempatTujuan.toUpperCase(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PenugasanDetailScreen(
-                                id: penugasan.id,
-                              ),
+                      if ((penugasan.lokasiTujuan ?? '').isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6),
+                          child: Icon(Icons.arrow_forward,
+                              size: 16, color: AppColors.primary),
+                        ),
+                        Expanded(
+                          child: Text(
+                            penugasan.lokasiTujuan!,
+                            maxLines: 2,
+                            softWrap: true,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 16,
+                              color: AppColors.textBody,
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.check_circle_outline, size: 16),
-                        label: const Text("Laporan Selesai"),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF8A6D1E),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  /// ================= PEMOHON / KENDARAAN =================
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "PEMOHON",
+                              style:
+                                  TextStyle(fontSize: 10, color: Colors.grey),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              penugasan.namaPemohon ?? '-',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "KENDARAAN",
+                              style:
+                                  TextStyle(fontSize: 10, color: Colors.grey),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              (penugasan.nopol == null &&
+                                      penugasan.merkKendaraan == null)
+                                  ? '-'
+                                  : "${penugasan.nopol ?? '-'} (${penugasan.merkKendaraan ?? '-'})",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: AppColors.primary,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  /// ================= JADWAL PERJALANAN =================
+                  const Text(
+                    "JADWAL PERJALANAN",
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .3,
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _InfoBox(
+                          title: "BERANGKAT",
+                          value:
+                              "${penugasan.tanggalBerangkat}, ${penugasan.jamBerangkat}",
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Icon(Icons.arrow_forward,
+                            size: 16, color: Colors.grey),
+                      ),
+                      Expanded(
+                        child: _InfoBox(
+                          title: "KEMBALI",
+                          value: (penugasan.tanggalKembali == null &&
+                                  penugasan.jamKembali == null)
+                              ? "-"
+                              : "${penugasan.tanggalKembali ?? '-'}, ${penugasan.jamKembali ?? '-'}",
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  /// ================= BUTTON =================
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PenugasanDetailScreen(
+                                  id: penugasan.id,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.visibility_outlined, size: 16),
+                          label: const Text("Detail"),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textBody,
+                            side: const BorderSide(color: Color(0xFFDDE3EA)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            textStyle: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PenugasanDetailScreen(
+                                  id: penugasan.id,
+                                ),
+                              ),
+                            );
+                          },
+                          icon:
+                              const Icon(Icons.check_circle_outline, size: 16),
+                          label: const Text("Laporan Selesai"),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF8A6D1E),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            textStyle: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

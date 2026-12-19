@@ -4,6 +4,7 @@ class PenugasanMenungguModel {
   final int id;
   final String kodeRequest;
   final bool isUrgent;
+  final String titikJemput;
   final String lokasiTujuan;
   final String tempatTujuan;
   final String tanggalBerangkat;
@@ -14,6 +15,7 @@ class PenugasanMenungguModel {
     required this.id,
     required this.kodeRequest,
     required this.isUrgent,
+    this.titikJemput = 'Titik jemput belum dicantumkan',
     required this.lokasiTujuan,
     required this.tempatTujuan,
     required this.tanggalBerangkat,
@@ -31,11 +33,15 @@ class PenugasanMenungguModel {
     } else if (u is String) {
       urgent = u == '1' || u.toLowerCase() == 'true';
     }
+    final titikJemput = json['titik_jemput']?.toString().trim();
 
     return PenugasanMenungguModel(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
       kodeRequest: json['kode_request']?.toString() ?? '',
       isUrgent: urgent,
+      titikJemput: titikJemput == null || titikJemput.isEmpty
+          ? 'Titik jemput belum dicantumkan'
+          : titikJemput,
       lokasiTujuan: json['lokasi_tujuan']?.toString() ?? '',
       tempatTujuan: json['tempat_tujuan']?.toString() ?? '',
       tanggalBerangkat: json['tanggal_berangkat']?.toString() ?? '',

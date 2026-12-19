@@ -30,9 +30,15 @@ if ($filter === 'aktif') {
     // di dashboard.php sendiri -- jangan disamain ke sini, soalnya bakal
     // bikin penugasan on_trip nyangkut lagi di tab Aktif (harusnya udah
     // pindah ke Laporan begitu driver mulai perjalanan).
-    $where .= " AND r.status NOT IN ('on_trip','completed','rated','cancelled')";
+    $where .= " AND r.status NOT IN (
+        'on_trip', 'completed', 'rated', 'cancelled',
+        'rejected_atasan', 'rejected_pool'
+    )";
 } elseif ($filter === 'selesai') {
-    $where .= " AND r.status IN ('completed','rated')";
+    // Penolakan adalah status terminal: tampilkan di riwayat, bukan di Aktif.
+    $where .= " AND r.status IN (
+        'completed', 'rated', 'rejected_atasan', 'rejected_pool'
+    )";
 }
 
 if ($search !== '') {

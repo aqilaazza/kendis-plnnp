@@ -23,7 +23,27 @@ if (!$penugasan) {
     jsonError('Penugasan tidak ditemukan', 404);
 }
 
-function handleUpload(string $fieldName): ?string {
+$odoStart = (int)($_POST['odo_start'] ?? 0);
+$odoStop = (int)($_POST['odo_stop'] ?? 0);
+if ($odoStop <= 0 || $odoStop < $odoStart) {
+    jsonError('Odometer selesai harus lebih dari 0 dan tidak boleh kurang dari odometer mulai', 422);
+}
+
+$requiredPhotos = [
+    'foto_bbm' => 'Bukti nota BBM',
+    'foto_tol' => 'Bukti tol',
+    'foto_parkir' => 'Bukti parkir',
+];
+foreach ($requiredPhotos as $field => $label) {
+    if (!isset($_FILES[$field]) || (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        jsonError("$label wajib diunggah", 422);
+    }
+}
+
+// Simpan bukti ke folder upload milik WEBSITE (kendis/uploads/<folder>) supaya
+// file yang diunggah dari app langsung terbaca di halaman website (dan
+// sebaliknya). Path ini sengaja sejajar dengan yang dipakai penugasan/file.php.
+function handleUpload(string $fieldName, string $folder): ?string {
     if (empty($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
         return null;
     }
@@ -31,19 +51,23 @@ function handleUpload(string $fieldName): ?string {
         throw new Exception("Upload $fieldName gagal, kode error: " . $_FILES[$fieldName]['error']);
     }
 
-    $uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR;
+    $uploadsRoot = realpath(__DIR__ . '/../../../kendis/uploads');
+    if ($uploadsRoot === false) {
+        throw new Exception('Folder uploads website (kendis/uploads) tidak ditemukan');
+    }
+    $uploadDir = $uploadsRoot . DIRECTORY_SEPARATOR . $folder . DIRECTORY_SEPARATOR;
     if (!is_dir($uploadDir)) {
         $mk = mkdir($uploadDir, 0777, true);
         if (!$mk && !is_dir($uploadDir)) {
-            throw new Exception("Gagal membuat folder uploads: $uploadDir");
+            throw new Exception("Gagal membuat folder upload: $uploadDir");
         }
     }
     if (!is_writable($uploadDir)) {
-        throw new Exception("Folder uploads tidak writable: $uploadDir (cek permission/owner)");
+        throw new Exception("Folder upload tidak writable: $uploadDir (cek permission/owner)");
     }
 
-    $ext = pathinfo($_FILES[$fieldName]['name'], PATHINFO_EXTENSION);
-    $filename = $fieldName . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $ext = strtolower(pathinfo($_FILES[$fieldName]['name'], PATHINFO_EXTENSION));
+    $filename = 'bukti_' . $fieldName . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     $target = $uploadDir . $filename;
 
     if (!move_uploaded_file($_FILES[$fieldName]['tmp_name'], $target)) {
@@ -53,9 +77,9 @@ function handleUpload(string $fieldName): ?string {
 }
 
 try {
-    $fotoBbm = handleUpload('foto_bbm');
-    $fotoParkir = handleUpload('foto_parkir');
-    $fotoTol = handleUpload('foto_tol');
+    $fotoBbm = handleUpload('foto_bbm', 'bbm');
+    $fotoParkir = handleUpload('foto_parkir', 'parkir');
+    $fotoTol = handleUpload('foto_tol', 'tol');
 } catch (Exception $e) {
     error_log('[SUBMIT UPLOAD ERROR] ' . $e->getMessage());
     jsonError('Gagal upload file: ' . $e->getMessage(), 500);
@@ -65,8 +89,6 @@ $literBbm = (float)($_POST['liter_bbm'] ?? 0);
 $rupiahBbm = (float)($_POST['rupiah_bbm'] ?? 0);
 $rupiahParkir = (float)($_POST['rupiah_parkir'] ?? 0);
 $rupiahTol = (float)($_POST['rupiah_tol'] ?? 0);
-$odoStart = (int)($_POST['odo_start'] ?? 0);
-$odoStop = (int)($_POST['odo_stop'] ?? 0);
 $total = $rupiahBbm + $rupiahParkir + $rupiahTol;
 
 $pdo->beginTransaction();
@@ -129,7 +151,7 @@ try {
         $reqStmt->execute(['id' => $idPenugasan]);
 
         $reqInfo = $pdo->prepare(
-            "SELECT r.id_pemohon, r.kode_request FROM request_kendis r
+            "SELECT r.id_pemohon, r.kode_request, r.titik_jemput, r.tempat_tujuan FROM request_kendis r
              JOIN penugasan p ON p.id_request = r.id WHERE p.id = :id"
         );
         $reqInfo->execute(['id' => $idPenugasan]);
@@ -137,11 +159,13 @@ try {
 
         $pdo->prepare(
             "INSERT INTO notifikasi (id_user, id_request, judul, pesan, link)
-             VALUES (:uid, :rid, 'Perjalanan Selesai - Berikan Penilaian', :pesan, '/kendis/permintaan_saya.php')"
+             VALUES (:uid, :rid, 'Perjalanan Selesai - Berikan Penilaian', :pesan, '/permintaan_saya.php')"
         )->execute([
             'uid' => $ri['id_pemohon'],
             'rid' => $penugasan['id_request'],
-            'pesan' => "Perjalanan dinas {$ri['kode_request']} telah selesai. Silakan berikan rating untuk driver Anda.",
+            'pesan' => "Perjalanan dinas {$ri['kode_request']} dari " .
+                (($ri['titik_jemput'] ?? '') !== '' ? $ri['titik_jemput'] : 'titik jemput belum dicantumkan') .
+                " ke {$ri['tempat_tujuan']} telah selesai. Silakan berikan rating untuk driver Anda.",
         ]);
     }
 

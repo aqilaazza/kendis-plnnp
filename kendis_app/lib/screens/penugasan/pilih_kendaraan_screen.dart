@@ -10,7 +10,8 @@ import '../../services/penugasan_service.dart';
 /// kendaraan dipilih & dikonfirmasi, endpoint pilih_kendaraan.php dipanggil —
 /// ini sekaligus memulai perjalanan (gabung 1 aksi). Return true kalau
 /// berhasil, supaya caller bisa reload data detail.
-Future<bool> showPilihKendaraanDialog(BuildContext context, int idPenugasan) async {
+Future<bool> showPilihKendaraanDialog(
+    BuildContext context, int idPenugasan) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (_) => _PilihKendaraanDialog(idPenugasan: idPenugasan),
@@ -47,18 +48,21 @@ class _PilihKendaraanDialogState extends State<_PilihKendaraanDialog> {
 
     setState(() => _submitting = true);
     try {
-      await PenugasanService.pilihKendaraan(idPenugasan: widget.idPenugasan, idKendaraan: kendaraan.id);
+      await PenugasanService.pilihKendaraan(
+          idPenugasan: widget.idPenugasan, idKendaraan: kendaraan.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${kendaraan.nopol} dipilih. Perjalanan dimulai, selamat bertugas!'),
+          content: Text(
+              '${kendaraan.nopol} dipilih. Perjalanan dimulai, selamat bertugas!'),
           backgroundColor: AppColors.success,
         ),
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), backgroundColor: AppColors.danger));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.message), backgroundColor: AppColors.danger));
       // Kendaraan yang dipilih ternyata sudah tidak tersedia — refresh
       // daftar biar gak nawarin kendaraan yang sama.
       setState(() => _future = PenugasanService.getKendaraanTersedia());
@@ -73,13 +77,16 @@ class _PilihKendaraanDialogState extends State<_PilihKendaraanDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
         child: FutureBuilder<List<KendaraanModel>>(
           future: _future,
           builder: (context, snapshot) {
             final list = snapshot.data ?? [];
-            final selectedList = list.where((k) => k.id == _selectedId).toList();
-            final selectedKendaraan = selectedList.isEmpty ? null : selectedList.first;
+            final selectedList =
+                list.where((k) => k.id == _selectedId).toList();
+            final selectedKendaraan =
+                selectedList.isEmpty ? null : selectedList.first;
 
             return Column(
               mainAxisSize: MainAxisSize.min,
@@ -88,11 +95,15 @@ class _PilihKendaraanDialogState extends State<_PilihKendaraanDialog> {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
                   child: Row(
                     children: const [
-                      Icon(Icons.directions_car_filled_rounded, color: AppColors.primary),
+                      Icon(Icons.directions_car_filled_rounded,
+                          color: AppColors.primary),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text('Pilih Kendaraan & Mulai Perjalanan',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary)),
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: AppColors.textPrimary)),
                       ),
                     ],
                   ),
@@ -115,7 +126,8 @@ class _PilihKendaraanDialogState extends State<_PilihKendaraanDialog> {
                     if (list.isEmpty) {
                       return Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text('Belum ada kendaraan yang tersedia saat ini.',
+                        child: Text(
+                            'Belum ada kendaraan yang tersedia saat ini.',
                             style: TextStyle(color: AppColors.textMuted)),
                       );
                     }
@@ -139,29 +151,42 @@ class _PilihKendaraanDialogState extends State<_PilihKendaraanDialog> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+                          onPressed: _submitting
+                              ? null
+                              : () => Navigator.of(context).pop(false),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
                           ),
                           child: const Text('Batal'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        flex: 2,
                         child: ElevatedButton.icon(
-                          onPressed: (_submitting || selectedKendaraan == null) ? null : () => _confirmAndSubmit(selectedKendaraan),
+                          onPressed: (_submitting || selectedKendaraan == null)
+                              ? null
+                              : () => _confirmAndSubmit(selectedKendaraan),
                           icon: _submitting
                               ? const SizedBox(
-                                  width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      color: Colors.white, strokeWidth: 2))
                               : const Icon(Icons.play_circle_outline, size: 18),
-                          label: const Text('Pilih & Mulai Perjalanan'),
+                          label: const Text(
+                            'Pilih & Mulai Perjalanan',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 11),
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.success,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
                           ),
                         ),
                       ),
@@ -184,7 +209,8 @@ class _KendaraanCard extends StatelessWidget {
   final KendaraanModel kendaraan;
   final bool selected;
   final VoidCallback onTap;
-  const _KendaraanCard({required this.kendaraan, required this.selected, required this.onTap});
+  const _KendaraanCard(
+      {required this.kendaraan, required this.selected, required this.onTap});
 
   /// Foto disajikan lewat endpoint file.php di kendis_api sendiri (bukan
   /// ditebak path fisiknya) — supaya tetap benar walau lokasi folder
@@ -222,7 +248,9 @@ class _KendaraanCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: selected ? AppColors.success : const Color(0xFFE8EDF2), width: selected ? 2 : 1),
+              border: Border.all(
+                  color: selected ? AppColors.success : const Color(0xFFE8EDF2),
+                  width: selected ? 2 : 1),
             ),
             child: Row(
               children: [
@@ -238,20 +266,28 @@ class _KendaraanCard extends StatelessWidget {
                         // otomatis menambahkan prefix folder "kendaraan/"
                         // kalau nilai `foto` dari database masih flat
                         // filename (lihat NOTE 2 di _fotoUrl).
-                        child: (kendaraan.foto == null || kendaraan.foto!.isEmpty)
-                            ? const Icon(Icons.directions_car_filled_rounded, color: AppColors.textMuted, size: 40)
+                        child: (kendaraan.foto == null ||
+                                kendaraan.foto!.isEmpty)
+                            ? const Icon(Icons.directions_car_filled_rounded,
+                                color: AppColors.textMuted, size: 40)
                             : Image.network(
                                 _fotoUrl(kendaraan.foto!),
                                 fit: BoxFit.cover,
-                                // Header ini wajib supaya ngrok free tier
-                                // langsung balikin gambar aslinya, bukan
-                                // halaman peringatan browser interstitial.
-                                headers: const {'ngrok-skip-browser-warning': 'true'},
-                                loadingBuilder: (context, child, progress) => progress == null
-                                    ? child
-                                    : const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+                                loadingBuilder: (context, child, progress) =>
+                                    progress == null
+                                        ? child
+                                        : const Center(
+                                            child: SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                        strokeWidth: 2))),
                                 errorBuilder: (context, error, stack) =>
-                                    const Icon(Icons.directions_car_filled_rounded, color: AppColors.textMuted, size: 40),
+                                    const Icon(
+                                        Icons.directions_car_filled_rounded,
+                                        color: AppColors.textMuted,
+                                        size: 40),
                               ),
                       ),
                     ),
@@ -261,8 +297,10 @@ class _KendaraanCard extends StatelessWidget {
                         right: -4,
                         child: Container(
                           padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
-                          child: const Icon(Icons.check, color: Colors.white, size: 14),
+                          decoration: const BoxDecoration(
+                              color: AppColors.success, shape: BoxShape.circle),
+                          child: const Icon(Icons.check,
+                              color: Colors.white, size: 14),
                         ),
                       ),
                   ],
@@ -273,20 +311,31 @@ class _KendaraanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(kendaraan.nopol,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary)),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: AppColors.textPrimary)),
                       if ((kendaraan.merk ?? '').isNotEmpty)
-                        Text(kendaraan.merk!, style: const TextStyle(fontSize: 13, color: AppColors.textBody)),
+                        Text(kendaraan.merk!,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textBody)),
                       if ((kendaraan.warna ?? '').isNotEmpty)
-                        Text(kendaraan.warna!, style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                        Text(kendaraan.warna!,
+                            style: TextStyle(
+                                fontSize: 12, color: AppColors.textMuted)),
                       const SizedBox(height: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           color: AppColors.success.withOpacity(.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text('Tersedia',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.success)),
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.success)),
                       ),
                     ],
                   ),
@@ -326,10 +375,15 @@ class _KonfirmasiDialog extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.primary, width: 2),
               ),
-              child: const Icon(Icons.question_mark_rounded, color: AppColors.primary, size: 26),
+              child: const Icon(Icons.question_mark_rounded,
+                  color: AppColors.primary, size: 26),
             ),
             const SizedBox(height: 16),
-            const Text('Konfirmasi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            const Text('Konfirmasi',
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Text(
               'Pilih kendaraan ${kendaraan.nopol} ini dan mulai perjalanan?',
@@ -342,7 +396,8 @@ class _KonfirmasiDialog extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(false),
-                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
+                    style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12)),
                     child: const Text('Batal'),
                   ),
                 ),
