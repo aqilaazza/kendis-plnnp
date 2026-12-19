@@ -57,14 +57,16 @@ $pdo = getDbConnection();
 $log = [];
 
 // =========================================================
-// #3 — PENGUGASAN DIJADWALKAN HARI INI
+// #3 — PENUGASAN DIJADWALKAN HARI INI
 // (kirim sekali per hari per penugasan)
 // =========================================================
 $stmt = $pdo->prepare(
     "INSERT INTO notifikasi (id_user, id_request, kategori, tipe, judul, pesan, is_read, created_at)
      SELECT p.id_driver, r.id, 'penugasan', 'penugasan_dijadwalkan_hari_ini',
-            'Pengugasan Dijadwalkan Hari Ini',
-            CONCAT('Pengugasan ', r.kode_request, ' ke ', r.tempat_tujuan,
+            'Penugasan Dijadwalkan Hari Ini',
+            CONCAT('Penugasan ', r.kode_request, ' dari ',
+                   COALESCE(NULLIF(r.titik_jemput, ''), 'titik jemput belum dicantumkan'),
+                   ' ke ', COALESCE(NULLIF(r.tempat_tujuan, ''), 'tujuan belum dicantumkan'),
                    ' dijadwalkan berangkat hari ini pukul ', TIME_FORMAT(r.jam_berangkat, '%H:%i'), '.'),
             0, NOW()
      FROM penugasan p
@@ -83,13 +85,15 @@ $stmt->execute();
 $log['dijadwalkan_hari_ini'] = $stmt->rowCount();
 
 // =========================================================
-// #4 — PENGUGASAN AKAN DIMULAI DALAM 1 JAM
+// #4 — PENUGASAN AKAN DIMULAI DALAM 1 JAM
 // =========================================================
 $stmt = $pdo->prepare(
     "INSERT INTO notifikasi (id_user, id_request, kategori, tipe, judul, pesan, is_read, created_at)
      SELECT p.id_driver, r.id, 'penugasan', 'penugasan_akan_dimulai',
-            'Pengugasan Akan Dimulai',
-            CONCAT('Pengugasan ', r.kode_request, ' ke ', r.tempat_tujuan,
+            'Penugasan Akan Dimulai',
+            CONCAT('Penugasan ', r.kode_request, ' dari ',
+                   COALESCE(NULLIF(r.titik_jemput, ''), 'titik jemput belum dicantumkan'),
+                   ' ke ', COALESCE(NULLIF(r.tempat_tujuan, ''), 'tujuan belum dicantumkan'),
                    ' akan dimulai sekitar 1 jam lagi.'),
             0, NOW()
      FROM penugasan p
@@ -115,7 +119,9 @@ $stmt = $pdo->prepare(
     "INSERT INTO notifikasi (id_user, id_request, kategori, tipe, judul, pesan, is_read, created_at)
      SELECT p.id_driver, r.id, 'penugasan', 'kendaraan_belum_dipilih',
             'Kendaraan Belum Dipilih',
-            CONCAT('Kendaraan untuk pengugasan ', r.kode_request, ' ke ', r.tempat_tujuan,
+            CONCAT('Kendaraan untuk penugasan ', r.kode_request, ' dari ',
+                   COALESCE(NULLIF(r.titik_jemput, ''), 'titik jemput belum dicantumkan'),
+                   ' ke ', COALESCE(NULLIF(r.tempat_tujuan, ''), 'tujuan belum dicantumkan'),
                    ' belum dipilih. Segera pilih kendaraan.'),
             0, NOW()
      FROM penugasan p
@@ -135,13 +141,16 @@ $stmt->execute();
 $log['kendaraan_belum_dipilih'] = $stmt->rowCount();
 
 // =========================================================
-// #8 — PENGUGASAN SELESAI, SILAKAN ISI LAPORAN
+// #8 — PENUGASAN SELESAI, SILAKAN ISI LAPORAN
 // =========================================================
 $stmt = $pdo->prepare(
     "INSERT INTO notifikasi (id_user, id_request, kategori, tipe, judul, pesan, is_read, created_at)
      SELECT p.id_driver, r.id, 'laporan', 'laporan_perlu_diisi',
-            'Pengugasan Selesai - Isi Laporan',
-            CONCAT('Pengugasan ', r.kode_request, ' telah selesai. Silakan isi laporan perjalanan Anda.'),
+            'Penugasan Selesai - Isi Laporan',
+            CONCAT('Penugasan ', r.kode_request, ' dari ',
+                   COALESCE(NULLIF(r.titik_jemput, ''), 'titik jemput belum dicantumkan'),
+                   ' ke ', COALESCE(NULLIF(r.tempat_tujuan, ''), 'tujuan belum dicantumkan'),
+                   ' telah selesai. Silakan isi laporan perjalanan Anda.'),
             0, NOW()
      FROM penugasan p
      JOIN request_kendis r ON r.id = p.id_request
@@ -165,7 +174,9 @@ $stmt = $pdo->prepare(
     "INSERT INTO notifikasi (id_user, id_request, kategori, tipe, judul, pesan, is_read, created_at)
      SELECT p.id_driver, r.id, 'laporan', 'laporan_belum_diisi',
             'Laporan Perjalanan Belum Diisi',
-            CONCAT('Laporan perjalanan untuk pengugasan ', r.kode_request,
+            CONCAT('Laporan perjalanan untuk penugasan ', r.kode_request, ' dari ',
+                   COALESCE(NULLIF(r.titik_jemput, ''), 'titik jemput belum dicantumkan'),
+                   ' ke ', COALESCE(NULLIF(r.tempat_tujuan, ''), 'tujuan belum dicantumkan'),
                    ' masih belum diisi. Mohon segera dilengkapi.'),
             0, NOW()
      FROM penugasan p

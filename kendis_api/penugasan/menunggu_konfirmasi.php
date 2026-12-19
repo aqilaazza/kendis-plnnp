@@ -10,6 +10,7 @@ $stmt = $pdo->prepare(
     "SELECT 
         p.id,
         r.kode_request,
+        r.titik_jemput,
         r.lokasi_tujuan,
         r.tempat_tujuan,
         r.tanggal_berangkat,
@@ -19,7 +20,7 @@ $stmt = $pdo->prepare(
      FROM penugasan p
      JOIN request_kendis r ON r.id = p.id_request
      WHERE p.id_driver = :uid
-       AND r.status = 'driver_assigned'
+       AND r.status = 'approved_pool'
        AND p.is_berangkat = 0
      ORDER BY is_urgent DESC, r.tanggal_berangkat ASC, r.jam_berangkat ASC"
 );
@@ -31,6 +32,7 @@ $result = array_map(function ($row) {
         'id' => (int) $row['id'],
         'kode_request' => $row['kode_request'],
         'is_urgent' => $row['is_urgent'] == '1',
+        'titik_jemput' => $row['titik_jemput'] ?? '',
         'lokasi_tujuan' => $row['lokasi_tujuan'] ?? '',
         'tempat_tujuan' => $row['tempat_tujuan'],
         'tanggal_berangkat' => $row['tanggal_berangkat'],

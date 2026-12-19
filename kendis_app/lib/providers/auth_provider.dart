@@ -94,8 +94,13 @@ class AuthProvider extends ChangeNotifier {
         // Kredensial salah
         errorMessage = 'Username atau password yang Anda masukkan salah.';
         isServerError = false;
-      } else if (statusCode == null || statusCode >= 500) {
-        // Gagal konek ke semua kandidat URL, atau server error internal
+      } else if (statusCode == null) {
+        // Gagal konek ke semua kandidat URL (bukan error dari server)
+        errorMessage =
+            'Tidak dapat terhubung ke server. Periksa koneksi Wi-Fi dan pastikan server lokal menyala.';
+        isServerError = true;
+      } else if (statusCode >= 500) {
+        // Server merespons, tapi terjadi error internal
         errorMessage =
             'Server sedang bermasalah. Silakan coba lagi beberapa saat, atau hubungi admin jika masalah berlanjut.';
         isServerError = true;
@@ -154,9 +159,9 @@ class AuthProvider extends ChangeNotifier {
       return true;
     } catch (e) {
       errorMessage = e.toString().replaceFirst(
-        'ApiException: ',
-        '',
-      );
+            'ApiException: ',
+            '',
+          );
 
       isLoading = false;
       notifyListeners();
@@ -198,9 +203,9 @@ class AuthProvider extends ChangeNotifier {
       return true;
     } catch (e) {
       errorMessage = e.toString().replaceFirst(
-        'ApiException: ',
-        '',
-      );
+            'ApiException: ',
+            '',
+          );
 
       isLoading = false;
       notifyListeners();

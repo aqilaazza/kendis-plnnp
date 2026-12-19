@@ -7,7 +7,6 @@ import '../../providers/auth_provider.dart';
 import 'edit_profil_screen.dart';
 import 'ganti_password_screen.dart';
 import 'pengaturan_notifikasi_screen.dart';
-import 'pusat_bantuan_screen.dart';
 import 'tentang_aplikasi_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
@@ -226,14 +225,6 @@ class ProfilScreen extends StatelessWidget {
 
                     _sectionLabel('LAINNYA'),
                     _menuCard(children: [
-                      _MenuTile(
-                        icon: Icons.help_outline,
-                        label: 'Pusat Bantuan',
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const PusatBantuanScreen()),
-                        ),
-                      ),
                       _MenuTile(
                         icon: Icons.info_outline,
                         label: 'Tentang Aplikasi',

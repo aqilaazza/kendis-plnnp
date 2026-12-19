@@ -109,11 +109,10 @@ $aktivitasTerakhir = $stmt->fetchAll();
 $stmt = $pdo->prepare(
     "SELECT COUNT(*) AS count
      FROM penugasan p
+     LEFT JOIN laporan_driver ld ON ld.id_penugasan = p.id
      WHERE p.id_driver = :uid
        AND p.is_berangkat = 1
-       AND NOT EXISTS (
-           SELECT 1 FROM laporan_driver ld WHERE ld.id_penugasan = p.id
-       )"
+       AND (ld.id IS NULL OR ld.odo_stop IS NULL OR ld.odo_stop = 0)"
 );
 $stmt->execute(['uid' => $uid]);
 $perluLaporan = (int) $stmt->fetch()['count'];

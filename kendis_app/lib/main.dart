@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'config/app_config.dart';
 import 'core/app_theme.dart';
 import 'core/navigation_service.dart';
 import 'providers/auth_provider.dart';
@@ -10,6 +11,7 @@ import 'notifikasi/fcm_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppConfig.loadCachedUrl();
   try {
     await initializeDateFormatting('id_ID', null);
   } catch (_) {}

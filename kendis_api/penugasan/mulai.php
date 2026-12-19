@@ -44,17 +44,19 @@ try {
         ->execute(['rid' => $penugasan['request_id']]);
 
     // Notifikasi ke pemohon
-    $req = $pdo->prepare("SELECT id_pemohon, kode_request FROM request_kendis WHERE id = :rid");
+    $req = $pdo->prepare("SELECT id_pemohon, kode_request, titik_jemput, tempat_tujuan FROM request_kendis WHERE id = :rid");
     $req->execute(['rid' => $penugasan['request_id']]);
     $r = $req->fetch();
 
     $pdo->prepare(
         "INSERT INTO notifikasi (id_user, id_request, judul, pesan, link)
-         VALUES (:uid, :rid, 'Perjalanan Dimulai', :pesan, '/kendis/permintaan_saya.php')"
+         VALUES (:uid, :rid, 'Perjalanan Dimulai', :pesan, '/permintaan_saya.php')"
     )->execute([
         'uid' => $r['id_pemohon'],
         'rid' => $penugasan['request_id'],
-        'pesan' => "Perjalanan dinas {$r['kode_request']} telah dimulai oleh driver.",
+        'pesan' => "Perjalanan dinas {$r['kode_request']} dari " .
+            (($r['titik_jemput'] ?? '') !== '' ? $r['titik_jemput'] : 'titik jemput belum dicantumkan') .
+            " ke {$r['tempat_tujuan']} telah dimulai oleh driver.",
     ]);
 
     $pdo->commit();

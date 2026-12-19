@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../core/app_theme.dart';
 import '../../models/penugasan_model.dart';
 import '../../services/penugasan_service.dart';
+import '../../services/nav_controller.dart';
 import '../notifikasi/notifikasi_screen.dart';
 import '../penugasan/penugasan_detail_screen.dart';
 import 'isi_laporan_screen.dart';
@@ -36,6 +37,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
     super.initState();
     _future = _loadData();
     _searchCtrl.addListener(() => setState(() {}));
+    NavController.instance.pendingLaporanTab.addListener(_applyPendingTab);
 
     if (widget.highlightId != null) {
       // Begitu data pertama datang, tentukan tab yang tepat berdasarkan
@@ -70,8 +72,23 @@ class _LaporanScreenState extends State<LaporanScreen> {
 
   @override
   void dispose() {
+    NavController.instance.pendingLaporanTab.removeListener(_applyPendingTab);
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  void _applyPendingTab() {
+    final requestedTab = NavController.instance.pendingLaporanTab.value;
+    if (requestedTab == null) return;
+    NavController.instance.pendingLaporanTab.value = null;
+    if (!mounted) return;
+
+    final tab = requestedTab == 'riwayat' ? _MainTab.riwayat : _MainTab.perluDiisi;
+    _searchCtrl.clear();
+    setState(() {
+      _tab = tab;
+      _future = _loadData();
+    });
   }
 
   /// Riwayat pelaporan harus mencakup semua perjalanan yang SUDAH DIMULAI

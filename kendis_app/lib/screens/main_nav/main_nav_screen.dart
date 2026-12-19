@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/penugasan_menunggu_provider.dart';
+import '../../widgets/penugasan_notification_sheet.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../penugasan/penugasan_list_screen.dart';
 import '../laporan/laporan_screen.dart';
@@ -16,7 +20,7 @@ class MainNavScreen extends StatefulWidget {
   State<MainNavScreen> createState() => _MainNavScreenState();
 }
 
-class _MainNavScreenState extends State<MainNavScreen> {
+class _MainNavScreenState extends State<MainNavScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
 
   // ==========================================================
@@ -27,17 +31,25 @@ class _MainNavScreenState extends State<MainNavScreen> {
   // ikut update tanpa perlu nunggu timer.
   // ==========================================================
   Timer? _badgeTimer;
+  final _penugasanMenungguProvider = PenugasanMenungguProvider();
+  bool _isCheckingNotif = false;
+  bool _isShowingPopup = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     BadgeNotifier.instance.addListener(_onBadgeChanged);
     BadgeNotifier.instance.refresh();
+    _checkPenugasanMenunggu();
 
     // Polling ringan tiap 30 detik sebagai jaring pengaman (misal ada
     // perubahan dari luar app, mis. driver lain ambil kegiatan yang sama).
     // Update instan tetap didapat dari refresh() yang dipanggil manual.
-    _badgeTimer = Timer.periodic(const Duration(seconds: 30), (_) => BadgeNotifier.instance.refresh());
+    _badgeTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      BadgeNotifier.instance.refresh();
+      _checkPenugasanMenunggu();
+    });
 
     // ==========================================================
     // NAV CONTROLLER
@@ -50,10 +62,71 @@ class _MainNavScreenState extends State<MainNavScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _badgeTimer?.cancel();
     BadgeNotifier.instance.removeListener(_onBadgeChanged);
     NavController.instance.currentIndex.removeListener(_onNavChanged);
+    _penugasanMenungguProvider.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      BadgeNotifier.instance.refresh();
+      _checkPenugasanMenunggu();
+    }
+  }
+
+  Future<void> _checkPenugasanMenunggu() async {
+    if (_isCheckingNotif || _isShowingPopup) return;
+    _isCheckingNotif = true;
+    try {
+      final user = context.read<AuthProvider>().currentUser;
+      if (user == null) return;
+      await _penugasanMenungguProvider.load(driverId: user.id);
+      if (mounted) _tryShowPopup();
+    } catch (_) {
+      // diamkan; coba lagi di polling/resume berikutnya
+    } finally {
+      _isCheckingNotif = false;
+    }
+  }
+
+  void _tryShowPopup() {
+    if (_isShowingPopup) return;
+    final p = _penugasanMenungguProvider.penugasanPrioritas;
+    if (p == null) return;
+    if (_penugasanMenungguProvider.isEverShown(p.id)) return;
+    if (_penugasanMenungguProvider.isConfirmed(p.id)) return;
+
+    _isShowingPopup = true;
+    _penugasanMenungguProvider.markShown(p.id);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      PenugasanNotificationSheet.show(
+        context: context,
+        penugasan: p,
+        onAccept: () async {
+          await _penugasanMenungguProvider.terimaTugas(p.id);
+          BadgeNotifier.instance.refresh();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Tugas berhasil diterima'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+          return true;
+        },
+      ).whenComplete(() {
+        _isShowingPopup = false;
+        // Jika masih ada antrian, tampilkan berikutnya.
+        if (mounted) _checkPenugasanMenunggu();
+      });
+    });
   }
 
   void _onBadgeChanged() {

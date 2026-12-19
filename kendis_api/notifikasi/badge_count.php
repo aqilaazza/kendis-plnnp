@@ -46,7 +46,7 @@ $stmtLaporan = $pdo->prepare(
      LEFT JOIN laporan_driver ld ON ld.id_penugasan = p.id
      WHERE p.id_driver = :uid
        AND p.is_berangkat = 1
-       AND (ld.id IS NULL OR ld.odo_stop IS NULL)"
+       AND (ld.id IS NULL OR ld.odo_stop IS NULL OR ld.odo_stop = 0)"
 );
 $stmtLaporan->execute(['uid' => $user['id']]);
 $laporanBelumDiisi = (int) $stmtLaporan->fetch()['jumlah'];

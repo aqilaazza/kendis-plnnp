@@ -9,9 +9,6 @@ class StatsDuoCard extends StatelessWidget {
 
   const StatsDuoCard({super.key, this.data, required this.isLoading});
 
-  // Index tab "Tugas" di MainNavScreen (lihat _screens di main_nav_screen.dart)
-  static const int _tugasTabIndex = 1;
-
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -26,12 +23,9 @@ class StatsDuoCard extends StatelessWidget {
             color: AppColors.primary,
             sublabel: 'Lihat Detail',
             showArrow: true,
-            // FIX: sebelumnya Navigator.push ke PenugasanListScreen
-            // sebagai halaman baru (bottom nav hilang). Sekarang pindah
-            // tab lewat NavController, bottom nav tetap tampil, dan
-            // filter di halaman Riwayat Penugasan otomatis diset ke
-            // "Semua" (bukan "Aktif" yang jadi default screen itu).
-            onTap: () => NavController.instance.goToTugas(filter: 'semua'),
+            // Tugas aktif di dashboard adalah perjalanan yang masih perlu
+            // dilaporkan, jadi arahkan ke daftar laporan yang perlu diisi.
+            onTap: () => NavController.instance.goToLaporan(tab: 'perlu_diisi'),
           ),
         ),
         const SizedBox(width: 12),
